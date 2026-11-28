@@ -37,3 +37,18 @@ Problemas corrigidos: ver `docs/diario-de-bordo.md` (M01–M04).
 ## Estado dos testes antes da correção (como entregue)
 - `make build/test_musica`: não linkava (`assert` sem `#include <assert.h>`).
 - M02, M03, M04: `src/lse.c` não compilava (conflitos de tipo e redefinição).
+
+
+
+
+## M05 — `lse_inserir_ordenado`
+| ID | Missão | Função/contrato | Entrada/cenário | Resultado esperado | Resultado obtido | Status |
+|---|---|---|---|---|---|---|
+| T20 | M05 | inserção em lista vazia, início, meio e fim | inserir 10, 5, 20 e 15 (int), depois 1 e 30 | lista ordenada a cada passo; ao fim `1,5,10,15,20,30`; `tamanho` correto | idêntico ao esperado | ok |
+| T21 | M05 | empates estáveis | músicas `a`,`b`,`d` com id 10 e `c` com id 5, inseridas na ordem a, b, c, d | `c, a, b, d` (menor no início; iguais em ordem de chegada) | idêntico ao esperado | ok |
+| T22 | M05 | argumentos inválidos | lista `NULL`; comparador `NULL` com lista válida | retorno 0 e lista inalterada (mesmo `tamanho` e mesma ordem) | idêntico ao esperado | ok |
+| T23 | M05 | esvaziar e reinserir; convivência com outras operações | remover tudo com `lse_remover_inicio`, reinserir; `lse_remover` por chave e nova inserção ordenada | `inicio` e `tamanho` coerentes; ordem correta | idêntico ao esperado | ok |
+
+Comandos: `make test_m05` e regressão com `make test_m03 test_m04`.
+Memória: `gcc -std=c11 -Wall -Wextra -Wpedantic -g -Iinclude -fsanitize=address,undefined missoes/M05/test_m05.c src/lse.c -o /tmp/t && /tmp/t` — sem erros nem vazamentos.
+Verificação dos testes por mutação: trocar `<= 0` por `< 0` faz o teste de empates (T21) falhar; remover `tamanho++` faz o `conferir` falhar na primeira inserção.

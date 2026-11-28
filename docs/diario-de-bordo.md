@@ -36,3 +36,14 @@
 - Problema encontrado e solução: `test_m04.c` usava `t_musica` sem declará-lo, embora definisse `musica_t` localmente; trocamos o uso para `musica_t` (mantém o teste da lista independente de `musica.h`). As asserções originais foram mantidas.
 - Evidências de testes: M02, M03, M04 e `tests/test_lse.c` passam; também com `-Werror`, ASan e UBSan. Mutações no código (esquecer `tamanho--`, não religar `anterior->prox`) são detectadas pelo teste da M04.
 - Próxima ação: M05 (`lse_inserir_ordenado`, ainda stub).
+
+
+
+## Missão M05 — 23/11
+- Integrantes e papéis:  Caio Sam Catique Bentes(criador) / Guilherme Oliveira de Souza (revisador)
+- Objetivo: implementar a inserção ordenada genérica (`lse_inserir_ordenado`), estável, sem expor `t_elem` e sem alterar a lista em caso de falha.
+- O que implementamos: a função em `src/lse.c` (validação, criação do nó, laço com `anterior`/`atual`, ligação do novo nó e `tamanho++`) e os testes de `missoes/M05/test_m05.c`, substituindo os `assert(1==0)` do modelo por casos reais.
+- Decisão técnica e justificativa: o laço avança enquanto `comparar(atual->carga, carga) <= 0`, para que elementos iguais mantenham a ordem de chegada (estabilidade). O nó é criado antes de percorrer a lista, para que uma falha de `malloc` não deixe a lista alterada. Mantivemos o tipo `t_comparador` do kit.
+- Problema encontrado e solução: na primeira versão, a linha `anterior->prox = novo` era executada sempre, inclusive quando `anterior == NULL` (lista vazia ou inserção no início), o que acessaria um ponteiro nulo. Corrigimos com um `if/else`: se `anterior == NULL`, `lista->inicio = novo`; caso contrário, `anterior->prox = novo`.
+- Evidências de testes: `make test_m05` imprime "M05: todos os testes passaram."; regressão com `make test_m03` e `make test_m04`; execução com `-fsanitize=address,undefined` sem erros.
+- Próxima ação: M06 (pilha por composição sobre a lista).

@@ -54,3 +54,17 @@ Para **cada função**, preencher:
 - Invariantes preservadas em todas as operações: `tamanho == nós alcançáveis`, último `prox == NULL`, `tamanho == 0 ⇔ inicio == NULL`.
 - Testes: `missoes/M04/test_m04.c`; regressão com M02/M03 e `tests/test_lse.c`.
 
+
+
+---
+## M05 — `lse_inserir_ordenado`
+- Assinatura: `int lse_inserir_ordenado(t_lse *lista, void *carga, t_comparador comparar)`.
+- Pré-condições: `lista != NULL` e `comparar != NULL`. A lista deve estar **previamente ordenada pelo mesmo critério** de comparação; a operação não corrige uma lista desordenada.
+- Comparação: `comparar(carga_existente, carga_nova)`. Os dois argumentos são **cargas** (diferente da busca da M04, que compara carga com chave). O resultado é negativo, zero ou positivo conforme a primeira carga seja menor, igual ou maior que a segunda.
+- Empates: o novo elemento entra **depois** dos elementos já existentes com a mesma chave, preservando a ordem de chegada (inserção **estável**). Por isso o laço avança enquanto `comparar(atual->carga, carga_nova) <= 0`.
+- Retorno: `1` quando a inserção é concluída; `0` para argumentos inválidos (`lista` ou `comparar` `NULL`) ou falha de alocação.
+- Em caso de falha: a lista **não muda**. O nó é alocado antes de qualquer ligação de ponteiros, então uma falha de `malloc` acontece antes de a lista ser tocada.
+- Pós-condições: `tamanho` aumenta exatamente 1; a lista continua ordenada; `inicio` aponta para o primeiro nó (ou `NULL` se vazia); nenhum nó fica inacessível nem forma ciclo.
+- Memória: aloca apenas o nó (`t_elem`). **Não copia** a carga nem assume a propriedade dela: quem criou a carga continua responsável por liberá-la (ou o destrutor passado a `lse_destruir`).
+- Complexidade: tempo O(n) no pior caso (inserir um elemento maior que todos obriga a percorrer a lista inteira) e O(1) no melhor caso (inserir no início); espaço adicional O(1) além do nó.
+- Testes: `missoes/M05/test_m05.c`.

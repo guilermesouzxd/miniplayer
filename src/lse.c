@@ -133,8 +133,27 @@ void *lse_remover(t_lse *lista, const void *chave, t_comparador comparar) {
 
 
 int lse_inserir_ordenado(t_lse *lista, void *carga, t_comparador comparar) {
-    (void)lista; (void)carga; (void)comparar;
-    return 0;
+    if(lista == NULL || comparar == NULL){
+        return 0;
+    }
+    t_elem *novo = elem_criar(carga);
+    if(novo == NULL){
+        return 0;
+    }
+    t_elem *anterior = NULL;
+    t_elem *atual = lista->inicio;
+    while(atual != NULL && comparar(atual->carga, carga) <= 0){
+      anterior = atual;
+      atual = atual->prox;
+    }
+    novo->prox = atual;
+    if(anterior == NULL){
+        lista->inicio = novo;
+    }else {
+       anterior->prox = novo;
+    }
+    lista->tamanho++;
+    return 1;   
 }
 
 
