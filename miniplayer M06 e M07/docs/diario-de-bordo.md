@@ -51,7 +51,7 @@
 
 
 ## Missão M06 — 25/11
-- Integrantes e papéis: Guilherme Oliveira de Souza (criador) / Caio Sam Catique Bentes (revisador) — *(papéis seguindo o rodízio das missões anteriores; confirmar)*
+- Integrantes e papéis: Guilherme Oliveira de Souza (criador) / Caio Sam Catique Bentes (revisador) 
 - Objetivo: TAD Pilha genérica (LIFO) por composição sobre a LSE, sem acessar `t_elem` nem duplicar encadeamento.
 - O que implementamos: as cinco funções de `src/pilha.c` (`criar`, `empilhar`, `desempilhar`, `topo`, `destruir`) e o teste próprio `tests/test_pilha_intercalacao.c` (cenário da atividade 1, 1000 operações intercaladas contra um modelo de contagem, destruição com callback após desempilhar).
 - Decisão técnica e justificativa: o topo é o **início** da lista, pois é lá que a LSE insere/remove em O(1) (não temos ponteiro `fim`). `pilha_criar` libera a pilha se `lse_criar` falhar (falha parcial). A pilha não valida carga `NULL`: documentamos que cargas devem ser não nulas.
@@ -60,7 +60,7 @@
 - Próxima ação: M07 (player com duas pilhas).
 
 ## Missão M07 — 27/11
-- Integrantes e papéis: Caio Sam Catique Bentes (criador) / Guilherme Oliveira de Souza (revisador) — *(papéis seguindo o rodízio; confirmar)*
+- Integrantes e papéis: Caio Sam Catique Bentes (criador) / Guilherme Oliveira de Souza (revisador) 
 - Objetivo: navegação anterior/avançar com duas instâncias independentes de `t_pilha`, sem violar encapsulamento e sem liberar músicas.
 - O que implementamos: `include/player.h` e `src/player.c` (`player_criar`, `player_reproduzir`, `player_anterior`, `player_avancar`, `player_atual`, `player_destruir`); testes próprios `tests/test_player_proprio.c` e `tests/test_player_falhas.c`; alvos `test_proprios` e `test_missoes` no Makefile.
 - Decisão técnica e justificativa: `anterior` e `avançar` compartilham a rotina privada `transferir(origem, destino)`, que **consulta o topo, empilha no destino e só depois remove da origem**; assim, se `malloc` falhar, nada foi alterado. Em `reproduzir`, a atual é empilhada **antes** de esvaziar o avanço, para que uma falha não destrua o "futuro". Selecionar a mesma referência é sucesso sem efeito.
@@ -70,7 +70,7 @@
 - Próxima ação: M08 (fila).
 
 ## Missão M08 — 30/11
-- Integrantes e papéis: Guilherme Oliveira de Souza (criador) / Caio Sam Catique Bentes (revisador) — *(papéis seguindo o rodízio; confirmar)*
+- Integrantes e papéis: Guilherme Oliveira de Souza (criador) / Caio Sam Catique Bentes (revisador) 
 - Objetivo: TAD Fila genérica (FIFO) por composição sobre a LSE (etapa A) e, depois, otimizar `lse_inserir_fim` para O(1) com o ponteiro `fim`, sem mudar a API (etapa B).
 - O que implementamos: as cinco funções de `src/fila.c`; em `src/lse.c`, o campo privado `t_elem *fim` e a revisão de todas as funções que alteram a estrutura (`criar`, `inserir_inicio`, `inserir_fim`, `inserir_ordenado`, `remover_inicio`, `remover`); o teste próprio `tests/test_lse_fim.c` e o alvo dele em `test_proprios`.
 - Decisão técnica e justificativa: a frente da fila é o **início** da lista e a traseira é o **fim**, porque a remoção no início já era O(1) e só a inserção no fim era O(n). Etapa A antes da B, para provar a fila com a LSE antiga e depois ver que a otimização não quebra nada. `fim` só existe em `lse.c`; o `lse.h` e os contratos anteriores não mudaram. Em `lse_remover`, se o nó removido é o último, `fim` recua para `anterior` (que já é `NULL` quando o nó era o único).
