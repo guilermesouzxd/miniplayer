@@ -18,6 +18,12 @@ MiniPlayer → (Player, Fila) ; Player → (Pilha ×2, Música) ; Pilha/Fila →
 - Como tratar referências compartilhadas?
 - Quando adicionar ponteiro `fim`?
 
+> Respostas (fechadas na M08):
+> - **`void *`:** a lista, a pilha e a fila não conhecem `t_musica`; o mesmo código guarda `int`, música ou qualquer outro tipo. O preço é perder a checagem de tipos: quem chama precisa converter de volta para o tipo certo, e as operações de busca/ordenação recebem um comparador.
+> - **Donos das cargas:** a lista, a pilha e a fila só são donas dos **nós**. A carga continua do chamador (a biblioteca, no caso das músicas); só é liberada pela estrutura se `*_destruir` receber um callback.
+> - **Referências compartilhadas:** histórico, avanço e fila guardam apenas ponteiros emprestados e são destruídos com callback `NULL`. Antes de liberar uma música, é preciso retirar as referências a ela (problema em aberto, a tratar na M09).
+> - **Quando adicionar `fim`:** só quando alguma operação passou a precisar dele. Na M04–M07 não havia necessidade (a pilha usa o início). Na M08 a fila insere atrás e remove na frente; sem `fim`, enfileirar custaria O(n). Por isso o ponteiro entrou na M08, apenas na representação privada.
+
 ---
 ## M01 — Módulo `musica`
 `musica` só depende da biblioteca padrão e não conhece a lista. A música **copia** seus textos (arrays `char[80]`), então não há dono compartilhado de strings.
@@ -175,3 +181,66 @@ Respostas às questões de reflexão:
 - **Por que selecionar outra música pode custar O(k)?** Porque o avanço (k itens) precisa ser esvaziado e a pilha só permite desempilhar um item por vez.
 - **Como impedir referências pendentes se a biblioteca excluir uma música?** Nesta missão isso não é tratado (o enunciado pede só não excluir enquanto referenciada). Opções para missões futuras: (a) a biblioteca chama uma operação do player para "esquecer" a música antes de destruí-la (com a interface atual da pilha só dá para reconstruir as pilhas desempilhando para uma auxiliar e filtrando); (b) guardar `id` em vez de ponteiro e buscar na biblioteca; (c) contagem de referências.
 - **A mesma música pode aparecer em posições diferentes do histórico?** Sim: tocar A, B, A, B deixa o histórico A,B,A. A pilha guarda referências por posição, sem exigir unicidade (testado em `tests/test_player_proprio.c`). Só **não** se empilha a atual quando ela é selecionada de novo em sequência (mesma referência).
+
+---
+## M08 — Fila por composição e ponteiro `fim` na LSE
+### Etapa A — Fila
+`t_fila` é um tipo opaco: `struct fila { t_lse *lista; };` fica privada em `fila.c`. A fila **tem uma** lista (composição) e só chama a interface pública de `lse.h`; não conhece `t_elem` nem repete encadeamento. A **frente** da fila é o início da lista e a **traseira** é o fim.
+
+```
+frente                         traseira
+  |                               |
+fila -> lista -> inicio -> [A] -> [B] -> [C] -> NULL
+enfileirar    = lse_inserir_fim       O(1) com `fim`  (era O(n))
+desenfileirar = lse_remover_inicio    O(1)
+frente        = lse_primeiro          O(1)
+destruir      = lse_destruir + free   O(n)
+```
+
+Atividade 1 (fila A, B, C; duas retiradas; uma inserção):
+```
+enfileirar A,B,C:   frente -> A B C <- traseira     frente() = A (não remove)
+desenfileirar:      devolve A;  frente -> B C
+desenfileirar:      devolve B;  frente -> C
+enfileirar D:       frente -> C D                   ordem de saída restante: C, D
+```
+Diferença para a pilha (M06): a pilha insere e remove no **mesmo** extremo (início); a fila insere num extremo (fim) e remove no outro (início). Por isso a pilha nunca precisou de `fim` e a fila precisa.
+
+Propriedade das cargas: a fila **não copia** e só destrói cargas se `fila_destruir` receber callback. `fila_desenfileirar` devolve a carga sem liberá-la. Falha parcial em `fila_criar`: se `lse_criar` falha, o objeto fila é liberado antes de devolver `NULL`.
+
+### Etapa B — Ponteiro `fim` (só em `lse.c`)
+`struct lse` passou a ser `{ t_elem *inicio; t_elem *fim; int tamanho; }`. Nada muda em `lse.h`: `t_elem` e `fim` continuam privados e a API é a mesma.
+
+Invariantes:
+- vazia: `inicio == NULL`, `fim == NULL`, `tamanho == 0`;
+- não vazia: `inicio` e `fim` não nulos, `fim` alcançável a partir de `inicio`, `fim->prox == NULL`, número de nós igual a `tamanho`;
+- um nó: `inicio == fim`.
+
+Ponteiros alterados em cada operação que muda a estrutura:
+| Operação | O que acontece com `fim` |
+|---|---|
+| `lse_criar` | `fim = NULL` |
+| `lse_inserir_inicio` | se a lista estava vazia (`fim == NULL`), o novo nó também é o último: `fim = novo`; senão `fim` não muda |
+| `lse_inserir_fim` | vazia: `inicio = novo`; senão `fim->prox = novo`. Em ambos: `fim = novo`. **Sem percurso** |
+| `lse_inserir_ordenado` | se o laço termina com `atual == NULL`, o novo nó é o último: `fim = novo` (inclui lista vazia e empates, que entram depois dos iguais) |
+| `lse_remover_inicio` | se `inicio` ficou `NULL` (removeu o único), `fim = NULL`; senão `fim` não muda |
+| `lse_remover` (por chave) | se o removido era `fim`, `fim = anterior` (vira `NULL` quando era o único, pois `anterior == NULL`) |
+| `lse_destruir` | sem mudança (libera tudo, inclusive a própria lista) |
+| `lse_buscar`, `lse_percorrer`, `lse_primeiro`, `lse_tamanho` | só leem; não tocam em `fim` |
+
+Em falha de alocação (`elem_criar` devolve `NULL`) as funções retornam 0 **antes** de alterar qualquer ponteiro, então `inicio`, `fim` e `tamanho` ficam intactos.
+
+### Complexidade
+| Operação | Antes | Depois |
+|---|---|---|
+| Enfileirar (`lse_inserir_fim`) | O(n) | **O(1)** |
+| Desenfileirar / frente | O(1) | O(1) |
+| Inserir ordenado / remover por chave (pior caso) | O(n) | O(n) |
+| Destruir | O(n) | O(n) |
+Espaço: um ponteiro a mais por lista, O(1). Custos desconsideram callbacks e assumem alocação de custo constante.
+
+**Justificativa por inspeção:** antes, `lse_inserir_fim` tinha um `while (atual->prox != NULL)` que percorria os n nós. Agora o corpo faz uma comparação, uma ligação em `fim->prox` e uma atribuição, sem laço, então o custo não depende de n. Os testes funcionais não provam isso; a prova é a leitura do código.
+
+### Respostas às questões do enunciado
+- **Por que remover o último nó continua O(n) mesmo com `fim`?** Para tirar o último é preciso atualizar o `prox` do **penúltimo**, e o nó não aponta para trás; achá-lo exige percorrer. O `fim` ajuda a inserir atrás, não a remover atrás. A fila não precisa disso: remove sempre na frente.
+- **Por que o risco aumenta com o `fim`?** Há agora um segundo ponteiro que precisa concordar com a cadeia depois de **toda** mutação. Esquecer de atualizá-lo na remoção do último nó ou do único nó deixa `fim` apontando para memória liberada, e a inserção seguinte escreve nela (uso após liberação). Daí o teste de invariantes depois de cada operação (`tests/test_lse_fim.c`).

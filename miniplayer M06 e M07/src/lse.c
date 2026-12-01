@@ -9,6 +9,7 @@ typedef struct elem {
 
 struct lse {
     t_elem *inicio;
+    t_elem *fim;      
     int tamanho;
 };
 
@@ -28,6 +29,7 @@ t_lse *lse_criar(void) {
         return NULL;
     }
     lista->inicio = NULL;
+    lista->fim = NULL;
     lista->tamanho = 0;
     return lista;
 }
@@ -56,6 +58,9 @@ int lse_inserir_inicio(t_lse *lista, void *carga) {
     }
     novo->prox = lista->inicio;
     lista->inicio = novo;
+    if (lista->fim == NULL) {       
+        lista->fim = novo;
+    }
     lista->tamanho++;
     return 1;
 }
@@ -68,15 +73,12 @@ int lse_inserir_fim(t_lse *lista, void *carga) {
     if (novo == NULL) {
         return 0;
     }
-    if (lista->inicio == NULL) {
+    if (lista->fim == NULL) {       
         lista->inicio = novo;
     } else {
-        t_elem *atual = lista->inicio;
-        while (atual->prox != NULL) {
-            atual = atual->prox;
-        }
-        atual->prox = novo;
+        lista->fim->prox = novo;    
     }
+    lista->fim = novo;
     lista->tamanho++;
     return 1;
 }
@@ -88,6 +90,9 @@ void *lse_remover_inicio(t_lse *lista) {
     t_elem *removido = lista->inicio;
     void *carga = removido->carga;
     lista->inicio = removido->prox;
+    if (lista->inicio == NULL) {    
+        lista->fim = NULL;
+    }
     lista->tamanho--;
     free(removido);
     return carga;
@@ -120,6 +125,9 @@ void *lse_remover(t_lse *lista, const void *chave, t_comparador comparar) {
             } else {
                 anterior->prox = atual->prox;
             }
+            if (atual == lista->fim) {  
+                lista->fim = anterior;
+            }
             void *carga = atual->carga;
             lista->tamanho--;
             free(atual);
@@ -151,6 +159,9 @@ int lse_inserir_ordenado(t_lse *lista, void *carga, t_comparador comparar) {
         lista->inicio = novo;
     }else {
        anterior->prox = novo;
+    }
+    if(atual == NULL){              
+        lista->fim = novo;
     }
     lista->tamanho++;
     return 1;   

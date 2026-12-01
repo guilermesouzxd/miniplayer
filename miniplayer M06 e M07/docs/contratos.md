@@ -107,3 +107,40 @@ Tipo opaco: `struct player { t_musica *atual; t_pilha *historico; t_pilha *avanc
 - Propriedade: biblioteca (ou chamador, nos testes) é dona das músicas; não excluí-las enquanto o player as referencia (exclusão segura fica para missões posteriores).
 - Testes: `missoes/M07/test_m07.c`, `tests/test_player_proprio.c`, `tests/test_player_falhas.c`.
 
+---
+## M08 — TAD Fila (`fila.h` / `fila.c`)
+Tipo opaco; `struct fila { t_lse *lista; };` privada. Composição sobre a LSE; frente = início da lista, traseira = fim.
+
+**Invariantes:** a fila sempre tem uma lista válida; `frente` é o elemento inserido há mais tempo ainda não removido; a ordem de saída é a mesma da entrada (FIFO); instâncias não compartilham estado.
+
+| Função | Pré-condições | Pós-condições / retorno | Memória | Custo |
+|---|---|---|---|---|
+| `t_fila *fila_criar(void)` | — | fila vazia; `NULL` em falta de memória, sem deixar alocação parcial | aloca objeto fila + lista | O(1) |
+| `int fila_enfileirar(f, carga)` | `f` válida; carga **não nula** (NULL é ambíguo com "vazia") | 1 = carga na traseira; 0 = `f` NULL ou falta de memória, fila **inalterada** | aloca 1 nó; não copia a carga | O(1) |
+| `void *fila_desenfileirar(f)` | — | devolve a frente e a remove; `NULL` se vazia ou `f` NULL | libera só o nó; a carga passa ao chamador | O(1) |
+| `void *fila_frente(const f)` | — | devolve a frente **sem remover**; `NULL` se vazia ou `f` NULL | nenhuma | O(1) |
+| `void fila_destruir(f, destruir_carga)` | — | libera nós e objeto fila; callback (se não nulo) é chamado **uma vez por carga restante**; com `NULL` as cargas não são tocadas; `f` NULL = sem efeito | libera nós + fila | O(n) sem contar callback |
+
+- Propriedade: a fila não é dona das cargas, salvo se o chamador passar callback ao destruir. Cargas desenfileiradas passam a ser do chamador.
+- Delegação: `lse_criar`, `lse_inserir_fim`, `lse_remover_inicio`, `lse_primeiro`, `lse_destruir`. Sem acesso a `t_elem` nem aos campos de `t_lse`.
+- Carga `NULL`: mesma política da LSE (aceita pela lista) e ambígua com "fila vazia" no retorno de `fila_frente`/`fila_desenfileirar`. Os testes usam cargas não nulas; não há validação na fila.
+- Testes: `missoes/M08/test_m08.c`, `tests/test_fila.c`.
+
+## M08 — LSE: ponteiro `fim` (contratos anteriores inalterados)
+Nenhuma assinatura nem retorno mudou; `lse.h` não foi alterado. Só mudou a representação privada (`t_elem *fim` em `struct lse`) e o custo de `lse_inserir_fim`.
+
+**Invariantes da LSE acrescidos:**
+- lista vazia: `inicio == NULL`, `fim == NULL`, `tamanho == 0`;
+- lista não vazia: `fim` é o último nó alcançável a partir de `inicio` e `fim->prox == NULL`;
+- com um nó: `inicio == fim`.
+
+| Função | Contrato (inalterado) | O que mudou internamente | Custo |
+|---|---|---|---|
+| `lse_inserir_fim` | 1 em sucesso; 0 se `lista` NULL ou sem memória (lista inalterada) | liga o novo nó em `fim->prox` e atualiza `fim`, sem percorrer | O(n) → **O(1)** |
+| `lse_inserir_inicio` | idem | se a lista estava vazia, `fim = novo` | O(1) |
+| `lse_inserir_ordenado` | empate entra **depois** dos iguais | se entrou no final, `fim = novo` | O(n) |
+| `lse_remover_inicio` | devolve a carga; `NULL` se vazia/NULL | se esvaziou a lista, `fim = NULL` | O(1) |
+| `lse_remover` | remove a 1ª ocorrência; libera só o nó | se removeu o último, `fim = anterior` (`NULL` se era o único) | O(n) |
+| `lse_destruir`, `lse_buscar`, `lse_percorrer`, `lse_primeiro`, `lse_tamanho` | — | sem mudança | — |
+
+Testes: `missoes/M02`–`M08`, `tests/test_lse.c` e o teste próprio `tests/test_lse_fim.c`.

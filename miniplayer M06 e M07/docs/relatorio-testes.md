@@ -98,3 +98,35 @@ Verificação por mutação (cada mutação aplicada no código e depois desfeit
 Observação: os testes fornecidos não simulam falha de alocação; por isso as duas primeiras mutações só são pegas pelos testes próprios T42 e T43.
 Estado de `make test`: só `test_fila` falha (stub da M08).
 
+## M08 — Fila e ponteiro `fim`
+| ID | Missão | Função/contrato | Entrada/cenário | Resultado esperado | Resultado obtido | Status |
+|---|---|---|---|---|---|---|
+| T44 | M08 | FIFO e frente (`test_m08.c`) | frente/desenfileirar em vazia; enfileirar a,b; frente duas vezes; desenfileirar; enfileirar c; esvaziar; reutilizar | ordem de entrada = ordem de saída; frente não remove; `NULL` em vazia | idêntico | ok |
+| T45 | M08 | instâncias independentes | duas filas (f e g) | operar em uma não afeta a outra | idêntico | ok |
+| T46 | M08 | entradas inválidas | fila `NULL` em enfileirar/frente/desenfileirar/destruir | 0 / `NULL` / `NULL` / sem efeito | idêntico | ok |
+| T47 | M08 | propriedade das cargas | 2 cargas no heap; desenfileirar 1 e liberar; destruir com callback | callback chamado 1 vez | `liberadas == 1` | ok |
+| T48 | M08 | LSE mista (`test_m08.c`) | `inserir_inicio`, `inserir_fim`, `remover`, `inserir_ordenado` (com empate) e `remover_inicio` até esvaziar; reinserir | ordem e `tamanho` corretos; lista reutilizável | idêntico | ok |
+| T49 | M08 | `tests/test_fila.c` (kit) | a,b enfileirados e desenfileirados | FIFO e `NULL` ao esvaziar | `test_fila: OK` | ok |
+| T50 | M08 | **próprio**: invariantes do `fim` | vazia→1 nó; remover o único; inserir início em vazia; remover o último; remover o primeiro; ordenado em vazia, no final e em empate | invariantes (vazia, 1 nó, `fim->prox == NULL`, contagem) valem após cada passo | idêntico | ok |
+| T51 | M08 | **próprio**: sequência aleatória | 200 listas × 500 operações (`inserir_inicio/fim/ordenado`, `remover_inicio`, `remover`), `srand(7)` | invariantes valem após **cada** operação | idêntico | ok |
+
+Comandos: `make test_m08`, `make test_missoes` (M02–M08), `make test` e `make test_proprios` (T29–T31, T35–T43, T50–T51).
+Memória: compilados com `-std=c11 -Wall -Wextra -Wpedantic -g -Iinclude -fsanitize=address,undefined`; sem avisos, erros nem vazamentos (LeakSanitizer ativo junto ao AddressSanitizer).
+
+Antes e depois da otimização (item 3 do enunciado):
+| Etapa | `make test_m08` | Observação |
+|---|---|---|
+| A — fila sobre a LSE sem `fim` | aprovado | `lse_inserir_fim` percorre n nós: enfileirar O(n) |
+| B — LSE com `fim` | aprovado, e M02–M07 sem regressão | enfileirar O(1) (justificativa por inspeção em `arquitetura.md`) |
+Testes funcionais não medem complexidade; a prova de que não há percurso é a leitura de `lse_inserir_fim`.
+
+Verificação por mutação (cada mutação aplicada em `lse.c` e depois desfeita; todas compilam):
+| Mutação | Detectada por |
+|---|---|
+| `lse_remover_inicio`: não zerar `fim` ao remover o único nó | `test_m08` (`fifo`) e T50/T51 |
+| `lse_remover`: não recuar `fim` ao remover o último | `test_m08` (`lista_mista`) e T50/T51 |
+| `lse_inserir_ordenado`: não atualizar `fim` ao inserir no final | `test_m08` (`lista_mista`) e T50/T51 |
+| `lse_inserir_inicio`: não definir `fim` na lista vazia | `test_m08` (`lista_mista`) e T50/T51 |
+
+Observações: a falha de alocação da fila não é simulada (a fila só repassa o retorno 0 da LSE, que não altera ponteiros antes de alocar o nó). `fila_criar` com falha parcial (lista não alocada) também não tem teste automático.
+Estado de `make test`: todos os testes passam (`test_musica`, `test_lse`, `test_pilha`, `test_fila`).
