@@ -3,3 +3,8 @@ build/
 *.out
 *.swp
 .DS_Store
+
+### Segredos e logs locais ###
+.env
+.env.*
+*.log

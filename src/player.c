@@ -3,14 +3,7 @@
 #include <stddef.h>
 #include <stdlib.h>
 
-/*
- * Invariantes:
- *  - atual == NULL  =>  histórico e avanço vazios (nada foi tocado ainda).
- *  - nenhuma das pilhas guarda NULL.
- *  - o player só guarda REFERÊNCIAS: quem possui as músicas é o chamador
- *    (a biblioteca). Por isso as pilhas são sempre destruídas com callback NULL.
- * Usa só a interface pública de pilha.h.
- */
+
 struct player {
     t_musica *atual;
     t_pilha *historico;
@@ -37,20 +30,13 @@ t_player *player_criar(void) {
     return p;
 }
 
-/* Esvazia a pilha só desempilhando (não libera músicas). O(k). */
+
 static void esvaziar(t_pilha *pilha) {
     while (pilha_desempilhar(pilha) != NULL) {
     }
 }
 
-/*
- * Navegação genérica (anterior e avançar só trocam origem/destino).
- * Ordem segura contra falha de alocação:
- *   1) consultar o topo da origem (sem remover);
- *   2) empilhar a atual no destino  -> se falhar, retorna 0 e nada mudou;
- *   3) só então remover o topo da origem e trocar a atual.
- * Os passos 3 não podem falhar (remover apenas libera um nó).
- */
+
 static int transferir(t_player *p, t_pilha *origem, t_pilha *destino) {
     t_musica *proxima = pilha_topo(origem);
     if (proxima == NULL) {
@@ -69,15 +55,15 @@ int player_reproduzir(t_player *p, t_musica *m) {
         return 0;
     }
     if (p->atual == m) {
-        return 1;                       /* mesma referência: nada muda */
+        return 1;                       
     }
-    if (p->atual != NULL) {             /* primeira reprodução não empilha NULL */
+    if (p->atual != NULL) {             
         if (!pilha_empilhar(p->historico, p->atual)) {
-            return 0;                   /* falhou: estado anterior intacto */
+            return 0;                   
         }
     }
     p->atual = m;
-    esvaziar(p->avanco);                /* nova ramificação descarta o "futuro" */
+    esvaziar(p->avanco);                
     return 1;
 }
 
