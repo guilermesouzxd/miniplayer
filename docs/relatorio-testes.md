@@ -130,3 +130,66 @@ Verificação por mutação (cada mutação aplicada em `lse.c` e depois desfeit
 
 Observações: a falha de alocação da fila não é simulada (a fila só repassa o retorno 0 da LSE, que não altera ponteiros antes de alocar o nó). `fila_criar` com falha parcial (lista não alocada) também não tem teste automático.
 Estado de `make test`: todos os testes passam (`test_musica`, `test_lse`, `test_pilha`, `test_fila`).
+
+## M09 — Fila no player
+| ID | Missão | Função/contrato | Entrada/cenário | Resultado esperado | Resultado obtido | Status |
+|---|---|---|---|---|---|---|
+| T52 | M09 | integração (`test_m09.c`) | enfileirar B,C; próximo; anterior; avançar | navegação não consome a fila | idêntico | ok |
+| T53 | M09 | limites (`test_m09.c`) | player/música NULL; fila vazia; duplicatas; duas instâncias | 0/NULL; instâncias independentes | idêntico | ok |
+| T54 | M09 | **próprio**: FIFO longa | 500 músicas | mesma ordem; 0 ao esvaziar | idêntico | ok |
+| T55 | M09 | **próprio**: próxima igual à atual | avanço não vazio | consome a entrada, preserva avanço | idêntico | ok |
+| T56 | M09 | **próprio**: próxima diferente | avanço não vazio | avanço descartado | idêntico | ok |
+| T57 | M09 | **falha de malloc** | em enfileirar e em próximo | 0; atual e fila intactos | idêntico | ok |
+
+## M10 — Persistência
+| ID | Missão | Função/contrato | Entrada/cenário | Resultado esperado | Resultado obtido | Status |
+|---|---|---|---|---|---|---|
+| T58 | M10 | ida e volta (`test_m10.c`) | lista vazia; 3 músicas com duplicata; CRLF | campos e ordem preservados | idêntico | ok |
+| T59 | M10 | inválidos (`test_m10.c`) | campos errados, overflow, linha longa, NUL | NULL | idêntico | ok |
+| T60 | M10 | **próprio**: ida e volta | id negativo, duração 0, acentos e espaços | idênticos | idêntico | ok |
+| T61 | M10 | **próprio**: limites | 79 e 80 bytes, INT_MIN/INT_MAX, CR solto, NUL após o último campo, diretório | só os válidos aceitos | idêntico | ok |
+| T62 | M10 | **próprio**: falhas ao salvar | registro inválido, caminho inexistente, `/dev/full` | 0 | idêntico | ok |
+
+## M11 — Integração
+| ID | Missão | Função/contrato | Entrada/cenário | Resultado esperado | Resultado obtido | Status |
+|---|---|---|---|---|---|---|
+| T63 | M11 | `test_m11.c` | cenário obrigatório A, B, C com salvar e carregar | conforme enunciado | idêntico | ok |
+| T64 | M11 | **próprio**: duas execuções | cadastrar, sair, abrir de novo | biblioteca recuperada | idêntico | ok |
+| T65 | M11 | **próprio**: arquivo inválido | carregar durante a sessão; abrir como padrão | sessão e arquivo preservados | idêntico | ok |
+| T66 | M11 | **próprio**: vazios e entradas inválidas | comandos em estruturas vazias, letras, posição inexistente | mensagem, sem encerrar | idêntico | ok |
+| T67 | M11 | **próprio**: IDs duplicados | buscar ID 7 repetido | mostra os dois | idêntico | ok |
+
+Ambiente: Ubuntu 24.04, GCC 13.3.0. Comandos: `make test`, `make test_missoes`, `make test_proprios`, `make test_app`, `make test_m11_san`, todos aprovados. M02–M10 e a aplicação (versão anterior aos testes T54–T56 e T60–T62) também foram compilados com ASan/UBSan, sem diagnósticos.
+
+Verificação por mutação (aplicada e desfeita):
+| Mutação | Detectada por |
+|---|---|
+| retirar da fila antes de reproduzir | `test_proprios` (T57) |
+| ignorar o retorno de `fclose` | `test_proprios` (T62) |
+| aceitar byte NUL | `test_proprios` (T61) |
+| sobrescrever arquivo ilegível ao sair | `test_app` (T65) |
+
+Correção feita durante os testes: a mutação do NUL passava despercebida; foi acrescentado o caso com NUL após o último campo.
+
+## Evidências M11
+Dupla: Guilherme Oliveira de Souza / Caio Sam Catique Bentes | Commit: ___ | Ambiente: ___
+
+Duas execuções (saída resumida, arquivo `build/ev.txt`):
+```
+Execução 1: Cadastrada. / Cadastrada. / Biblioteca salva em build/ev.txt.
+Arquivo:    1;A;Artista A;10
+            2;B;Artista B;20
+Execução 2: 2 música(s) carregada(s).
+            Tocando: [1] A - Artista A (10s)
+            Erro ao carregar build/ruim.txt. Sessão mantida.
+            Tocando: [1] A - Artista A (10s)
+```
+
+Limitações: sem exclusão de músicas; salvamento não atômico; fila e histórico não persistem; falha de `malloc` durante a carga não é simulada.
+
+### Roteiro de demonstração (M12)
+1. `make && ./build/miniplayer`; cadastrar A, B, C.
+2. Reproduzir 1; enfileirar 2 e 3; próximo; anterior; ver próxima (C); avançar; anterior; próximo; avançar (falha).
+3. Opção 0; abrir de novo e listar.
+4. Carregar um arquivo inválido e mostrar que a sessão continua.
+5. `make test_missoes test_proprios test_app`.

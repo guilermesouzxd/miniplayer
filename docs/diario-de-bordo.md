@@ -78,3 +78,32 @@
 - Evidências de testes: `make test_m08` antes e depois da otimização → "M08: testes aprovados"; `make test_missoes` (M02–M08), `make test` e `make test_proprios` passam, com ASan/UBSan e LeakSanitizer. Mutações detectadas (ver `relatorio-testes.md`): esquecer `fim = NULL` ao remover o único nó, não recuar `fim` ao remover o último, não atualizar `fim` em `inserir_ordenado` e não definir `fim` em `inserir_inicio` na lista vazia.
 - Dificuldade/dúvida em aberto: a falha de `malloc` na fila não é simulada (só `player` tem teste com `--wrap=malloc`); a fila herda o comportamento da LSE, que já retorna 0 antes de alterar ponteiros. Como a fila vai evitar referências pendentes quando a biblioteca excluir uma música enfileirada fica para a integração (M09).
 - Próxima ação: M09 (integração da fila com o `player`).
+
+## Missão M09 — 02/12
+- Integrantes e papéis: Guilherme Oliveira de Souza / Caio Sam Catique Bentes (preencher papéis)
+- Objetivo: integrar a fila ao `player`.
+- O que implementamos: `player_enfileirar`, `player_proxima`, `player_proximo`.
+- Decisão técnica e justificativa: consultar, reproduzir e só então retirar, para preservar o estado em falha.
+- Problema encontrado e solução: `player.c` passou a depender de `fila.c` e o teste da M07 não linkava; o Makefile principal acrescenta a dependência.
+- Evidências de testes: T52–T57.
+- Próxima ação: M10.
+
+## Missão M10 — 04/12
+- Integrantes e papéis: Guilherme Oliveira de Souza / Caio Sam Catique Bentes (preencher papéis)
+- Objetivo: salvar e carregar a biblioteca.
+- O que implementamos: módulo `persistencia`.
+- Decisão técnica e justificativa: validar antes de abrir com `w`; carregar em lista nova.
+- Problema encontrado e solução: o teste de NUL do kit não distinguia se o NUL era checado; caso próprio acrescentado.
+- Evidências de testes: T58–T62.
+- Próxima ação: M11.
+
+## Missão M11 — 07/12
+- Integrantes e papéis: Guilherme Oliveira de Souza / Caio Sam Catique Bentes (preencher papéis)
+- Objetivo: aplicação executável e testes finais.
+- O que implementamos: menu em `miniplayer.c` e `tests/test_app.sh`.
+- Decisão técnica e justificativa: seleção por posição (IDs duplicados); não sobrescrever arquivo ilegível.
+- Problema encontrado e solução: a aplicação precisava ligar todos os módulos; alvo do Makefile atualizado.
+- Evidências de testes: T63–T67 e evidências no relatório.
+- Próxima ação: apresentação M12.
+
+Uso de assistência: o código, os testes e esta documentação das missões M09–M11 foram elaborados com auxílio do Claude (IA).

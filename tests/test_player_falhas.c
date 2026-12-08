@@ -70,3 +70,16 @@ int main(void) {
     navegar_falhando_preserva_estado();
     puts("M07 (falhas de alocação): estado preservado."); return 0;
 }
+static void fila_falhando_preserva_estado(void) {
+    t_musica a={.id=1}, b={.id=2};
+    t_player *p = player_criar(); assert(p);
+    assert(player_reproduzir(p,&a));
+    falhar_em = 0;
+    assert(player_enfileirar(p,&b) == 0 && player_proxima(p) == NULL);
+    assert(player_enfileirar(p,&b) == 1);
+    falhar_em = 0;
+    assert(player_proximo(p) == 0);
+    assert(player_atual(p) == &a && player_proxima(p) == &b);
+    assert(player_proximo(p) == 1 && player_atual(p) == &b);
+    player_destruir(p);
+}

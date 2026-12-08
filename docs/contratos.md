@@ -144,3 +144,33 @@ Nenhuma assinatura nem retorno mudou; `lse.h` não foi alterado. Só mudou a rep
 | `lse_destruir`, `lse_buscar`, `lse_percorrer`, `lse_primeiro`, `lse_tamanho` | — | sem mudança | — |
 
 Testes: `missoes/M02`–`M08`, `tests/test_lse.c` e o teste próprio `tests/test_lse_fim.c`.
+
+---
+## M09 — Fila no player
+**Invariantes:** a fila nunca guarda NULL; o player nunca libera músicas; navegação não consome a fila.
+
+| Função | Pré-condições | Pós-condições / retorno | Memória | Custo |
+|---|---|---|---|---|
+| `player_enfileirar(p, m)` | `p`, `m` não nulos | 1 = `m` no fim; 0 = inválido ou sem memória, estado intacto. Aceita duplicatas | 1 nó; referência emprestada | O(1) |
+| `player_proxima(p)` | — | frente sem retirar; NULL se vazia ou `p` NULL | nenhuma | O(1) |
+| `player_proximo(p)` | — | 1 = reproduziu a frente e retirou 1 entrada; 0 = vazia, inválido ou falha, estado intacto. Se a frente já é a atual, só consome | segue `player_reproduzir` | O(k+1) |
+| `player_destruir(p)` | — | libera também a fila (callback NULL) | não libera músicas | O(h+a+q) |
+
+Testes: `missoes/M09/test_m09.c`, `tests/test_fila_player_proprio.c`, `tests/test_player_falhas.c`.
+
+## M10 — Persistência (`persistencia.h`)
+| Função | Pré-condições | Retorno | Memória | Custo |
+|---|---|---|---|---|
+| `biblioteca_salvar(lista, caminho)` | cargas são músicas válidas | 1 = escritas e `fclose` ok; 0 = argumento inválido, registro inválido (arquivo intocado) ou erro de E/S | não altera a lista | O(n) |
+| `biblioteca_carregar(caminho)` | — | lista nova (vazia se 0 bytes); NULL em qualquer erro | chamador destrói com `lse_destruir(l, musica_destruir)`; em erro nada fica alocado | O(n) |
+
+Formato: 4 campos separados por `;`; id é int (pode ser negativo); duração int >= 0; aceita LF, CRLF e última linha sem quebra; rejeita linha vazia ou longa, campos extras ou ausentes, NUL.
+Testes: `missoes/M10/test_m10.c`, `tests/test_persistencia_proprio.c`.
+
+## M11 — Aplicação (`miniplayer.h`)
+| Função | Contrato |
+|---|---|
+| `miniplayer_exibir_apresentacao()` | imprime o cabeçalho |
+| `miniplayer_executar(caminho)` | executa o menu até a opção 0 ou fim da entrada; 0 = saída normal; 1 = sem memória na criação ou saída sem conseguir salvar. Libera toda a sessão |
+
+Testes: `missoes/M11/test_m11.c`, `tests/test_app.sh`.

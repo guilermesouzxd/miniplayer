@@ -6,11 +6,12 @@
 | lse | Nós genéricos e encadeamento | biblioteca padrão |
 | pilha | Política LIFO | lse |
 | fila | Política FIFO | lse |
-| player | Música atual, histórico e navegação (M07) | pilha, musica |
+| player | Música atual, histórico, navegação e fila (M07, M09) | pilha, fila, musica |
+| persistencia | Salvar e carregar a biblioteca (M10) | lse, musica |
 | miniplayer | Simulação e integração | demais TADs |
 
 ## Diagrama de dependências
-MiniPlayer → (Player, Fila) ; Player → (Pilha ×2, Música) ; Pilha/Fila → LSE → t_elem interno.
+MiniPlayer → (Player, LSE como biblioteca, Persistência) ; Persistência → (LSE, Música) ; Player → (Pilha ×2, Fila, Música) ; Pilha/Fila → LSE → t_elem interno.
 
 ## Decisões técnicas (preencher)
 - Por que `void *`?
@@ -21,7 +22,7 @@ MiniPlayer → (Player, Fila) ; Player → (Pilha ×2, Música) ; Pilha/Fila →
 > Respostas (fechadas na M08):
 > - **`void *`:** a lista, a pilha e a fila não conhecem `t_musica`; o mesmo código guarda `int`, música ou qualquer outro tipo. O preço é perder a checagem de tipos: quem chama precisa converter de volta para o tipo certo, e as operações de busca/ordenação recebem um comparador.
 > - **Donos das cargas:** a lista, a pilha e a fila só são donas dos **nós**. A carga continua do chamador (a biblioteca, no caso das músicas); só é liberada pela estrutura se `*_destruir` receber um callback.
-> - **Referências compartilhadas:** histórico, avanço e fila guardam apenas ponteiros emprestados e são destruídos com callback `NULL`. Antes de liberar uma música, é preciso retirar as referências a ela (problema em aberto, a tratar na M09).
+> - **Referências compartilhadas:** histórico, avanço e fila guardam apenas ponteiros emprestados e são destruídos com callback `NULL`. Antes de liberar uma música, é preciso retirar as referências a ela (a aplicação não oferece exclusão, opcional na M11, então o caso não ocorre).
 > - **Quando adicionar `fim`:** só quando alguma operação passou a precisar dele. Na M04–M07 não havia necessidade (a pilha usa o início). Na M08 a fila insere atrás e remove na frente; sem `fim`, enfileirar custaria O(n). Por isso o ponteiro entrou na M08, apenas na representação privada.
 
 ---
@@ -244,3 +245,43 @@ Espaço: um ponteiro a mais por lista, O(1). Custos desconsideram callbacks e as
 ### Respostas às questões do enunciado
 - **Por que remover o último nó continua O(n) mesmo com `fim`?** Para tirar o último é preciso atualizar o `prox` do **penúltimo**, e o nó não aponta para trás; achá-lo exige percorrer. O `fim` ajuda a inserir atrás, não a remover atrás. A fila não precisa disso: remove sempre na frente.
 - **Por que o risco aumenta com o `fim`?** Há agora um segundo ponteiro que precisa concordar com a cadeia depois de **toda** mutação. Esquecer de atualizá-lo na remoção do último nó ou do único nó deixa `fim` apontando para memória liberada, e a inserção seguinte escreve nela (uso após liberação). Daí o teste de invariantes depois de cada operação (`tests/test_lse_fim.c`).
+
+---
+## M09 — Fila no player
+`struct player { atual; historico; avanco; fila; }`, privada. Só usa `pilha.h` e `fila.h`.
+
+Simulação (pilhas da base ao topo; fila da frente ao fim):
+```
+ação              histórico  atual  avanço  fila
+reproduzir A      —          A      —       —
+enfileirar B, C   —          A      —       B,C
+próximo           A          B      —       C
+anterior          —          A      B       C
+próximo           A          C      —       —
+avançar (falha)   A          C      —       —
+```
+Falha de alocação: `player_proximo` consulta a frente, chama `player_reproduzir` e só retira se der certo. Retirar não aloca, então não falha.
+
+Custos: enfileirar e consultar O(1); próximo O(k+1), k = itens no avanço; destruir O(h+a+q).
+
+## M10 — Persistência
+```
+biblioteca (LSE) --salvar--> id;titulo;artista;duracao  (uma por linha)
+arquivo --carregar--> lista NOVA, dona das músicas
+```
+- Salvar valida todos os registros antes de `fopen("w")`, que apagaria o arquivo antigo.
+- O contexto estático do callback não é reentrante nem thread-safe.
+- Carregar lê com `fgetc` (detecta NUL e linha longa) e separa com `strchr` (não pula campos vazios).
+- Tempo O(n); memória auxiliar O(1) além da lista.
+- Limites: textos de 1 a 79 bytes, sem `;`, CR, LF; erro de escrita pode deixar arquivo parcial (sem substituição atômica).
+
+## M11 — Aplicação
+```
+main -> miniplayer_executar(caminho)
+          sessão = { biblioteca (dona), player (referências) }
+          carregar: lista nova -> player novo -> destrói player antigo -> destrói lista antiga
+          sair: salva -> destrói player -> destrói biblioteca
+```
+- IDs duplicados são permitidos: a busca por ID mostra todas as ocorrências e a seleção é pela posição na listagem.
+- Se o arquivo inicial existe e não pode ser lido, a opção 0 não o sobrescreve.
+- Fila e histórico não são persistidos. Não há exclusão de músicas.

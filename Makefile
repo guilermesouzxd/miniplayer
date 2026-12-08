@@ -38,3 +38,9 @@ clean:
 -include $(wildcard missoes/M*/Makefile.incremental)
 
 test_missoes: test_m02 $(TESTES_MISSOES)
+
+APP_SRC = src/main.c src/miniplayer.c src/player.c src/pilha.c src/fila.c src/lse.c src/musica.c src/persistencia.c
+$(APP): $(APP_SRC) $(wildcard include/*.h) | $(BUILD)
+	$(CC) $(CFLAGS) $(APP_SRC) -o $@
+
+build/test_m07_incremental: src/fila.c src/lse.c
